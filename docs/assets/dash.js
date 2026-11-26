@@ -1,6 +1,6 @@
 // Account pages: sign-in, supplier dashboard, listing editor, field agent, moderator and admin screens.
 import { CFG, db, app, esc, session, go, cedi, photoUrl, placeholder, hash, ref, townOptions, catPhoto,
-  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=59';
+  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=60';
 
 let REF;
 const BASE = location.origin + location.pathname;
@@ -258,7 +258,7 @@ async function home(u) {
   ].filter((k) => k[2]);
   const badgeKit = liveL.length ? `<div class="panel" style="margin-top:20px"><h3 style="margin:0 0 4px">Your YAHYIAM badges</h3>
     <span class="muted">Share them on WhatsApp and Facebook, or print them for your shop, so customers know they can find you on YAHYIAM.</span>
-    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=59" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
+    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=60" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
       <a class="btn btn-ghost btn-small" href="icons/badges/${k}.png" download="YAHYIAM-${k}.png">Download</a></figure>`).join('')}</div></div>` : '';
   document.getElementById('dash').innerHTML = `${intro}${appPanel}${donorPanel}
     ${listings.length ? `<div class="section-head"><h2>My listings</h2><a class="btn btn-small" href="#/me/new">+ Add a listing</a></div>
@@ -1173,12 +1173,28 @@ async function people(u, params) {
   const allDistricts = [...new Map((heads || []).map((h) => [h.district_id, h])).values()];
   const districtsOf = (id) => (heads || []).filter((h) => h.person_id === id).map((h) => h.district_id);
   const o = overview || {};
+  const since7 = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [{ data: newest }, { count: new7 }, { count: newToday }] = await Promise.all([
+    db.from('profiles').select('id,full_name,email,phone,role,created_at').order('created_at', { ascending: false }).limit(20),
+    db.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', since7),
+    db.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', new Date(new Date().setHours(0, 0, 0, 0)).toISOString())
+  ]);
+  const { data: ownL } = await db.from('listings').select('owner_id,status').in('owner_id', (newest || []).map((n) => n.id).concat(['00000000-0000-0000-0000-000000000000']));
+  const listingOf = (id) => { const ls = (ownL || []).filter((l) => l.owner_id === id); return !ls.length ? 'No listing yet' : ls.some((l) => l.status === 'live') ? 'Listing live' : 'Listing started'; };
+  const joined = (d) => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const signupsHtml = `<div class="panel" style="margin-bottom:18px"><h3 style="margin-top:0">New sign-ups</h3>
+      <p class="hint" style="margin-top:0">Everyone who created an account, newest first (last 20). ${newToday ?? 0} today, ${new7 ?? 0} in the last 7 days.</p>
+      <div style="overflow-x:auto"><table class="table"><thead><tr><th>Joined</th><th>Name</th><th>Email · phone</th><th>Role</th><th>Listing</th></tr></thead><tbody>${(newest || []).map((n) => `<tr>
+        <td style="white-space:nowrap">${esc(joined(n.created_at))}</td><td><b>${esc(n.full_name || '—')}</b></td>
+        <td>${esc(n.email || '')}${n.phone ? ' · ' + esc(localPhone(n.phone)) : ''}</td><td>${esc(ROLE_LABEL[n.role] || n.role)}</td><td>${listingOf(n.id)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No sign-ups yet.</td></tr>'}</tbody></table></div></div>`;
   document.getElementById('dash').innerHTML = `
     <div class="stat-grid" style="margin-bottom:18px">
       <div class="stat"><b>${o.live ?? 0}</b>Live listings</div><div class="stat"><b>${o.pending ?? 0}</b>Waiting for review</div>
       <div class="stat"><b>${o.verified ?? 0}</b>Verified</div><div class="stat"><b>${o.reports ?? 0}</b>Open reports</div>
       <div class="stat"><b>${o.taps30 ?? 0}</b>WhatsApp + call taps (30 days)</div><div class="stat"><b>${o.enquiries ?? 0}</b>Loan enquiries</div>
+      <div class="stat"><b>${new7 ?? 0}</b>Sign-ups (7 days)</div>
     </div>
+    ${signupsHtml}
     ${(o.misses || []).length ? `<div class="panel" style="margin-bottom:18px"><h3>Searches with no results (30 days)</h3><p class="hint" style="margin-top:0">Recruit these suppliers next.</p>
       <table class="table"><tbody>${o.misses.map((m) => `<tr><td>${esc(m.town || '—')}</td><td>${esc(m.category || 'Any')}</td><td>${m.n}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <h2>Team and members</h2>
