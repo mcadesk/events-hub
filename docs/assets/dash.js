@@ -1,6 +1,6 @@
 // Account pages: sign-in, supplier dashboard, listing editor, field agent, moderator and admin screens.
 import { CFG, db, app, esc, session, go, cedi, photoUrl, placeholder, hash, ref, townOptions, catPhoto,
-  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=64';
+  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=65';
 
 let REF;
 const BASE = location.origin + location.pathname;
@@ -259,7 +259,7 @@ async function home(u) {
   ].filter((k) => k[2]);
   const badgeKit = liveL.length ? `<div class="panel" style="margin-top:20px"><h3 style="margin:0 0 4px">Your YAHYIAM badges</h3>
     <span class="muted">Share them on WhatsApp and Facebook, or print them for your shop, so customers know they can find you on YAHYIAM.</span>
-    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=64" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
+    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=65" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
       <a class="btn btn-ghost btn-small" href="icons/badges/${k}.png" download="YAHYIAM-${k}.png">Download</a></figure>`).join('')}</div></div>` : '';
   document.getElementById('dash').innerHTML = `${intro}${appPanel}${donorPanel}
     ${listings.length ? `<div class="section-head"><h2>My listings</h2><a class="btn btn-small" href="#/me/new">+ Add a listing</a></div>
@@ -715,7 +715,7 @@ async function flyerForm(u, id) {
     f = data;
   }
   const today = new Date().toISOString().slice(0, 10);
-  const { data: mine } = await db.from('flyers').select('id,title,status,event_date,starts_on,ends_on,reject_reason,payment_ref,created_at,towns(name)').eq('owner_id', u.id).order('created_at', { ascending: false });
+  const { data: mine } = await db.from('flyers').select('id,title,status,event_date,starts_on,ends_on,reject_reason,payment_ref,amount,removed_at,created_at,towns(name)').eq('owner_id', u.id).order('created_at', { ascending: false });
   // Limit: apart from event hosts (event centres / planners), paid-place holders, donors and staff,
   // everyone may post 3 flyers every 2 months (rolling)
   const LIMIT = Number(st.flyer_limit_count || 3), DAYS = Number(st.flyer_limit_days || 60);
@@ -763,12 +763,15 @@ async function flyerForm(u, id) {
       <button class="btn" type="submit">${f ? 'Save and send for checking' : 'Send flyer for checking'}</button>
       <div id="fl-msg"></div>
     </form>
-    ${(mine || []).length ? `<h2 style="margin-top:28px">My flyers</h2><div class="row-list" style="max-width:760px">${mine.map((m) => `<div class="row">
-      <div class="row-top"><div><b>${esc(m.title)}</b><br><span class="muted">${esc(m.towns?.name || '')} · event ${new Date(m.event_date + 'T12:00:00').toLocaleDateString('en-GB')}</span></div>${statusBadge(m.status === 'approved' ? 'live' : m.status)}</div>
-      ${m.status === 'approved' && m.ends_on ? `<span class="muted">Showing until ${new Date(m.ends_on + 'T12:00:00').toLocaleDateString('en-GB')}</span>` : ''}
+    ${(mine || []).length ? `<h2 style="margin-top:28px">My flyers</h2>
+    <p class="muted" style="max-width:760px;margin-top:-4px">You can remove a flyer at any time. <b>Flyer payments are not refunded</b>, and a removed flyer still counts towards your flyer limit.</p>
+    <div class="row-list" style="max-width:760px">${mine.map((m) => `<div class="row">
+      <div class="row-top"><div><b>${esc(m.title)}</b><br><span class="muted">${esc(m.towns?.name || '')} · event ${new Date(m.event_date + 'T12:00:00').toLocaleDateString('en-GB')}</span></div>${m.removed_at ? '<span class="badge">Removed</span>' : statusBadge(m.status === 'approved' ? 'live' : m.status)}</div>
+      ${m.removed_at ? `<span class="muted">Removed on ${new Date(m.removed_at).toLocaleDateString('en-GB')}. No longer shown on YAHYIAM.</span>` : m.status === 'approved' && m.ends_on ? `<span class="muted">Showing until ${new Date(m.ends_on + 'T12:00:00').toLocaleDateString('en-GB')}</span>` : ''}
       ${m.status === 'rejected' && m.reject_reason ? `<div class="notice error">${esc(m.reject_reason)}</div>` : ''}
       ${needsPay(m) ? '<span class="muted">Not paid yet — pay to send it for checking.</span>' : m.status === 'pending' && m.payment_ref ? '<span class="muted">Paid ✓ — waiting for our team.</span>' : ''}
-      <div class="row-actions">${needsPay(m) ? `<button class="btn btn-gold" data-payfly="${m.id}">Pay ${esc(st.flyer_price ? 'GH₵ ' + st.flyer_price : '')} now</button>` : ''}<a class="btn btn-ghost" href="#/f/${m.id}">View</a>${m.status !== 'approved' ? `<a class="btn btn-ghost" href="#/me/flyer/${m.id}">Edit</a>` : ''}</div></div>`).join('')}</div>` : ''}`);
+      <div class="row-actions">${m.removed_at ? '' : `${needsPay(m) ? `<button class="btn btn-gold" data-payfly="${m.id}">Pay ${esc(st.flyer_price ? 'GH₵ ' + st.flyer_price : '')} now</button>` : ''}<a class="btn btn-ghost" href="#/f/${m.id}">View</a>${m.status !== 'approved' ? `<a class="btn btn-ghost" href="#/me/flyer/${m.id}">Edit</a>` : ''}<button class="btn btn-ghost" data-rmfly="${m.id}" data-paid="${m.payment_ref || Number(m.amount) > 0 || m.status === 'approved' ? 1 : 0}">Remove</button>`}</div></div>`).join('')}</div>` : ''}`);
+  bindRemoveFlyer(document, () => flyerForm(u), false);
   document.querySelectorAll('[data-payfly]').forEach((b) => b.addEventListener('click', () => payOnline({ p_kind: 'flyer', p_flyer: b.dataset.payfly }, () => flyerForm(u))));
 
   document.getElementById('fl').addEventListener('submit', async (e) => {
@@ -806,9 +809,36 @@ async function flyerForm(u, id) {
   });
 }
 
+// Remove button for flyers (posters and staff). Paid flyers are kept as records; no refunds.
+function bindRemoveFlyer(root, after, staff) {
+  root.querySelectorAll('[data-rmfly]').forEach((b) => b.addEventListener('click', async () => {
+    const paid = b.dataset.paid === '1';
+    const text = staff
+      ? 'Remove this flyer from YAHYIAM now?\n\nIt stops showing straight away. The poster is not refunded.'
+      : 'Remove this flyer?\n\nIt will stop showing on YAHYIAM straight away.' + (paid ? '\n\nYour payment will NOT be refunded, and the flyer still counts towards your flyer limit.' : '') + '\n\nThis cannot be undone.';
+    if (!confirm(text)) return;
+    b.disabled = true;
+    const { data, error } = await db.rpc('remove_flyer', { p_id: b.dataset.rmfly });
+    if (error) { b.disabled = false; return fail(error, 'Removing the flyer'); }
+    toast(data === 'deleted' ? 'Flyer deleted.' : 'Flyer removed. It no longer shows on YAHYIAM.');
+    after();
+  }));
+}
+
+async function liveFlyers(container, u) {
+  const today = new Date().toISOString().slice(0, 10);
+  const { data } = await db.from('flyers').select('id,title,event_date,ends_on,amount,payment_ref,towns(name),profiles!flyers_owner_id_fkey(full_name,email)')
+    .eq('status', 'approved').is('removed_at', null).gte('ends_on', today).order('ends_on');
+  container.innerHTML = `<h2 style="margin-top:26px">Live flyers</h2>${(data || []).length ? `<div class="row-list">${data.map((f) => `<div class="row">
+      <div class="row-top"><div><b>${esc(f.title)}</b><br><span class="muted">${esc(f.towns?.name || '')} · event ${new Date(f.event_date + 'T12:00:00').toLocaleDateString('en-GB')} · showing until ${new Date(f.ends_on + 'T12:00:00').toLocaleDateString('en-GB')} · by ${esc(f.profiles?.full_name || f.profiles?.email || '')}</span></div>${statusBadge('live')}</div>
+      <div class="row-actions"><a class="btn btn-ghost" href="#/f/${f.id}">View</a><button class="btn btn-ghost" data-rmfly="${f.id}" data-paid="1">Remove</button></div></div>`).join('')}</div>`
+    : '<div class="empty"><p class="muted" style="margin:0">No flyers showing right now.</p></div>'}`;
+  bindRemoveFlyer(container, () => liveFlyers(container, u), true);
+}
+
 async function flyerQueue(container, u) {
   const [{ data }, st] = await Promise.all([
-    db.from('flyers').select('id,owner_id,title,event_date,event_time,venue_name,landmark,contact_phone,image_path,created_at,payment_ref,amount,towns(name),profiles!flyers_owner_id_fkey(full_name,email)').eq('status', 'pending').order('created_at'),
+    db.from('flyers').select('id,owner_id,title,event_date,event_time,venue_name,landmark,contact_phone,image_path,created_at,payment_ref,amount,towns(name),profiles!flyers_owner_id_fkey(full_name,email)').eq('status', 'pending').is('removed_at', null).order('created_at'),
     getSettings()
   ]);
   if (!(data || []).length) { container.innerHTML = '<h2 style="margin-top:26px">Flyers waiting</h2><div class="empty"><p class="muted" style="margin:0">No flyers waiting.</p></div>'; return; }
@@ -1046,9 +1076,10 @@ async function reviewQueue(u) {
         <a class="btn btn-ghost" href="#/l/${esc(l.slug)}">Preview</a>
       </div>
       <form class="filters" data-reject="${l.id}"><input type="text" required placeholder="Reason, e.g. please add photos of your work"><button class="btn btn-ghost btn-small" type="submit">Send back</button></form>`}
-    </div>`; }).join('') : '<div class="empty"><p class="muted" style="margin:0">No listings waiting for review.</p></div>'}</div><div id="contact-queue"></div><div id="flyer-queue"></div>`;
+    </div>`; }).join('') : '<div class="empty"><p class="muted" style="margin:0">No listings waiting for review.</p></div>'}</div><div id="contact-queue"></div><div id="flyer-queue"></div><div id="live-flyers"></div>`;
   contactQueue(document.getElementById('contact-queue'), u);
   flyerQueue(document.getElementById('flyer-queue'), u);
+  if (STAFF.includes(u.role)) liveFlyers(document.getElementById('live-flyers'), u);
   document.querySelectorAll('[data-approve]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const { data: note, error } = await db.rpc('approve_listing', { p_id: b.dataset.approve });
