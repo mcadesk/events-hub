@@ -1,6 +1,6 @@
 // Account pages: sign-in, supplier dashboard, listing editor, field agent, moderator and admin screens.
 import { CFG, db, app, esc, session, go, cedi, photoUrl, placeholder, hash, ref, townOptions, catPhoto,
-  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=60';
+  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=61';
 
 let REF;
 const BASE = location.origin + location.pathname;
@@ -258,7 +258,7 @@ async function home(u) {
   ].filter((k) => k[2]);
   const badgeKit = liveL.length ? `<div class="panel" style="margin-top:20px"><h3 style="margin:0 0 4px">Your YAHYIAM badges</h3>
     <span class="muted">Share them on WhatsApp and Facebook, or print them for your shop, so customers know they can find you on YAHYIAM.</span>
-    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=60" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
+    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=61" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
       <a class="btn btn-ghost btn-small" href="icons/badges/${k}.png" download="YAHYIAM-${k}.png">Download</a></figure>`).join('')}</div></div>` : '';
   document.getElementById('dash').innerHTML = `${intro}${appPanel}${donorPanel}
     ${listings.length ? `<div class="section-head"><h2>My listings</h2><a class="btn btn-small" href="#/me/new">+ Add a listing</a></div>
@@ -457,6 +457,7 @@ const EXTRA = {
   rentals: [['items', 'What you rent out, with rough quantities and prices', 'textarea', 'e.g. 300 chairs at GH₵ 2 each, 10 canopies at GH₵ 150']],
   'food-drinks': [['cuisine', 'Type of food', ['Local', 'Continental', 'Local and continental']], ['minimum_guests', 'Minimum number of guests', 'number'], ['drinks_supplied', 'Drinks supplied', 'bool']],
   market: [['market_name', 'Market name', 'text', 'e.g. Ejisu market, Kejetia'], ['stall_location', 'Where your stall is', 'text', 'e.g. Tomato section, near the main gate'], ['sells', 'What you sell', 'textarea', 'e.g. Fresh tomatoes, pepper, onions, garden eggs'], ['market_days', 'Days you are at the market', 'text', 'e.g. Every day except Sunday'], ['delivery', 'Can deliver to customers', 'bool'], ['bulk_orders', 'Takes big orders for events', 'bool']],
+  artisans: [['trade', 'Your trade', 'text', 'e.g. Plumber, electrician, upholsterer'], ['experience', 'Years of experience', 'text', 'e.g. 8 years'], ['works_in', 'Towns you work in', 'text', 'e.g. Ejisu, Besease, Kwamo and nearby'], ['past_jobs', 'Jobs you have done', 'textarea', 'e.g. Rewired a family house before a funeral, re-covered 40 chairs for a church'], ['free_estimate', 'Comes to see the job and gives a price first', 'bool'], ['urgent_jobs', 'Takes urgent jobs (same or next day)', 'bool'], ['own_tools', 'Brings own tools and materials', 'bool']],
   clothing: [['styles', 'Styles you make or sell', 'text', 'e.g. Kente, kaba and slit, suits'], ['group_orders', 'Group / uniform orders', 'bool'], ['turnaround_days', 'Usual turnaround (days)', 'number']],
   accommodation: [['rooms', 'Number of rooms', 'number'], ['conference_hall', 'Conference hall', 'bool']],
   transport: [['vehicle_types', 'Vehicle types', 'text', 'e.g. Sprinter, Coaster, motorbike, aboboyaa'], ['seats', 'Seats per vehicle (for passengers)', 'text'], ['delivery_areas', 'Areas you deliver to', 'text', 'e.g. Ejisu, Besease, Kumasi'], ['delivery_fee', 'Delivery fee from (GH₵)', 'text', 'e.g. 15 within Ejisu'], ['same_day', 'Same-day delivery', 'bool']],
