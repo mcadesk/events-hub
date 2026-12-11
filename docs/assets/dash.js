@@ -1,6 +1,6 @@
 // Account pages: sign-in, supplier dashboard, listing editor, field agent, moderator and admin screens.
 import { CFG, db, app, esc, session, go, cedi, photoUrl, placeholder, hash, ref, townOptions, catPhoto,
-  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=63';
+  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=64';
 
 let REF;
 const BASE = location.origin + location.pathname;
@@ -53,6 +53,7 @@ function need(u, roles) {
 
 /* ---------- layout ---------- */
 function shell(u, active, title, body) {
+  document.title = (title ? title + ' — ' : 'My account — ') + 'YAHYIAM';
   const prevScroll = document.querySelector('.tabs')?.scrollLeft || 0;
   const t = (id, label, roles) => (!roles || roles.includes(u.role)) ? `<a href="#/me/${id}" class="${active === id ? 'on' : ''}">${label}</a>` : '';
   app.innerHTML = `<div class="wrap">
@@ -131,7 +132,7 @@ function passwordToggles() {
 
 /* ---------- sign in / create account ---------- */
 function signIn(mode = 'signin') {
-  document.title = 'Sign in — YAHYIAM';
+  document.title = (mode === 'signup' ? 'Create account' : 'Sign in') + ' — YAHYIAM';
   const isUp = mode === 'signup';
   app.innerHTML = `<div class="wrap"><div class="panel auth-card">
     <h1 style="font-size:1.8rem">${isUp ? 'Create your free account' : 'Sign in'}</h1>
@@ -258,7 +259,7 @@ async function home(u) {
   ].filter((k) => k[2]);
   const badgeKit = liveL.length ? `<div class="panel" style="margin-top:20px"><h3 style="margin:0 0 4px">Your YAHYIAM badges</h3>
     <span class="muted">Share them on WhatsApp and Facebook, or print them for your shop, so customers know they can find you on YAHYIAM.</span>
-    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=63" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
+    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=64" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
       <a class="btn btn-ghost btn-small" href="icons/badges/${k}.png" download="YAHYIAM-${k}.png">Download</a></figure>`).join('')}</div></div>` : '';
   document.getElementById('dash').innerHTML = `${intro}${appPanel}${donorPanel}
     ${listings.length ? `<div class="section-head"><h2>My listings</h2><a class="btn btn-small" href="#/me/new">+ Add a listing</a></div>
@@ -521,7 +522,7 @@ async function editor(u, id, asAgent) {
         <div class="field"><label for="e-cov">Where you serve</label><select id="e-cov">
           ${[['town', 'My town only'], ['district', 'My whole municipality'], ['region', 'Anywhere in my region'], ['nationwide', 'Anywhere in Ghana']].map(([k, t]) => `<option value="${k}" ${l?.coverage === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
       </div>
-      <div class="field"><label for="e-land">Landmark directions</label><input type="text" id="e-land" required maxlength="120" placeholder="e.g. Opposite the Methodist church" value="${v('landmark')}"></div>
+      <div class="field"><label for="e-land">Landmark directions (required)</label><input type="text" id="e-land" required maxlength="120" placeholder="e.g. Opposite the Methodist church" value="${v('landmark')}"></div>
     </fieldset>
     <fieldset><legend>Prices</legend>
       <div class="form-grid two">
