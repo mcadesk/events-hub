@@ -1,6 +1,6 @@
 // Account pages: sign-in, supplier dashboard, listing editor, field agent, moderator and admin screens.
 import { CFG, db, app, esc, session, go, cedi, photoUrl, placeholder, hash, ref, townOptions, catPhoto,
-  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=65';
+  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=66';
 
 let REF;
 const BASE = location.origin + location.pathname;
@@ -56,32 +56,39 @@ function shell(u, active, title, body) {
   document.title = (title ? title + ' — ' : 'My account — ') + 'YAHYIAM';
   const prevScroll = document.querySelector('.tabs')?.scrollLeft || 0;
   const t = (id, label, roles) => (!roles || roles.includes(u.role)) ? `<a href="#/me/${id}" class="${active === id ? 'on' : ''}">${label}</a>` : '';
+  // Menu items, shown in alphabetical order of their label
+  const tabs = [
+    ['home', 'My listings'],
+    ['quotes', 'Quotes'],
+    ['flyer', 'Post a flyer'],
+    ['region', 'My area', ['coordinator']],
+    ['agent', u.role === 'coordinator' ? 'Waiting for a visit' : 'My towns', ['agent', 'coordinator', 'admin']],
+    ['register', 'Register a supplier', ['agent', 'moderator', 'admin']],
+    ['review', 'Pending review', [...STAFF, 'coordinator']],
+    ['reports', 'Reports', [...STAFF, 'coordinator']],
+    ['all', 'All listings', STAFF],
+    ['people', 'People', ['admin']],
+    ['pay', u.role === 'admin' ? 'Payouts' : 'My pay', ['admin', 'agent', 'coordinator']],
+    ['apps', 'Applications', ['admin', 'coordinator']],
+    ['towns', 'Towns', ['admin', 'coordinator']],
+    ['featured', 'Featured', ['admin']],
+    ['donations', 'Donations', ['admin']],
+    ['texts', 'Text messages', ['admin']],
+    ['tally', u.role === 'agent' ? 'My tally' : u.role === 'moderator' ? 'My pay' : 'Agent tally', ['agent', 'admin', 'coordinator', 'moderator']],
+    ['partners', 'Loan partners', ['admin']],
+    ['enquiries', 'Loan enquiries', ['partner', 'admin']],
+    ['profile', 'My details'],
+  ];
+  const menu = tabs.filter(([, , roles]) => !roles || roles.includes(u.role))
+    .sort((a, b) => a[1].localeCompare(b[1], 'en', { sensitivity: 'base' }))
+    .map(([id, label]) => t(id, label)).join('\n      ');
   app.innerHTML = `<div class="wrap">
     <div class="dash-head">
       <div><h1 style="margin:0">${esc(title)}</h1><span class="muted">${esc(u.full_name || u.email)} · ${ROLE_LABEL[u.role] || u.role}</span></div>
       <button class="btn btn-ghost btn-small" id="signout">Sign out</button>
     </div>
     <nav class="tabs" aria-label="Account sections">
-      ${t('home', 'My listings')}
-      ${t('quotes', 'Quotes')}
-      ${t('flyer', 'Post a flyer')}
-      ${t('region', 'My area', ['coordinator'])}
-      ${t('agent', u.role === 'coordinator' ? 'Waiting for a visit' : 'My towns', ['agent', 'coordinator', 'admin'])}
-      ${t('register', 'Register a supplier', ['agent', 'moderator', 'admin'])}
-      ${t('review', 'Pending review', [...STAFF, 'coordinator'])}
-      ${t('reports', 'Reports', [...STAFF, 'coordinator'])}
-      ${t('all', 'All listings', STAFF)}
-      ${t('people', 'People', ['admin'])}
-      ${t('pay', u.role === 'admin' ? 'Payouts' : 'My pay', ['admin', 'agent', 'coordinator'])}
-      ${t('apps', 'Applications', ['admin', 'coordinator'])}
-      ${t('towns', 'Towns', ['admin', 'coordinator'])}
-      ${t('featured', 'Featured', ['admin'])}
-      ${t('donations', 'Donations', ['admin'])}
-      ${t('texts', 'Text messages', ['admin'])}
-      ${t('tally', u.role === 'agent' ? 'My tally' : u.role === 'moderator' ? 'My pay' : 'Agent tally', ['agent', 'admin', 'coordinator', 'moderator'])}
-      ${t('partners', 'Loan partners', ['admin'])}
-      ${t('enquiries', 'Loan enquiries', ['partner', 'admin'])}
-      ${t('profile', 'My details')}
+      ${menu}
     </nav>
     <div id="dash">${body}</div>
   </div>`;
@@ -259,7 +266,7 @@ async function home(u) {
   ].filter((k) => k[2]);
   const badgeKit = liveL.length ? `<div class="panel" style="margin-top:20px"><h3 style="margin:0 0 4px">Your YAHYIAM badges</h3>
     <span class="muted">Share them on WhatsApp and Facebook, or print them for your shop, so customers know they can find you on YAHYIAM.</span>
-    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=65" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
+    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=66" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
       <a class="btn btn-ghost btn-small" href="icons/badges/${k}.png" download="YAHYIAM-${k}.png">Download</a></figure>`).join('')}</div></div>` : '';
   document.getElementById('dash').innerHTML = `${intro}${appPanel}${donorPanel}
     ${listings.length ? `<div class="section-head"><h2>My listings</h2><a class="btn btn-small" href="#/me/new">+ Add a listing</a></div>
