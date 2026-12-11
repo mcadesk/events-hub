@@ -1,6 +1,6 @@
 import { CFG, db, app, esc, store, session, go, cedi, priceText, photoUrl, hash, ICONS, placeholder, catPhoto, banner,
-  ref, townOptions, catOptions, me, clearMe, toast, regionOf, thumbImg, toGhanaPhone, localPhone, NO_CASH } from './core.js?v=61';
-import { SAMPLE_LISTINGS } from './sample.js?v=61';
+  ref, townOptions, catOptions, me, clearMe, toast, regionOf, thumbImg, toGhanaPhone, localPhone, NO_CASH } from './core.js?v=62';
+import { SAMPLE_LISTINGS } from './sample.js?v=62';
 
 let REF = null;
 const waNumber = (n) => String(n || '').replace(/[^0-9]/g, '');
@@ -43,7 +43,7 @@ async function render() {
     REF = await ref();
     if (parts.length === 0) return home();
     if (['signin', 'me', 'reset'].includes(parts[0])) {
-      const dash = await import('./dash.js?v=61');
+      const dash = await import('./dash.js?v=62');
       return dash.route(parts, params);
     }
     if (parts[0] === 't' && parts[1] && !parts[2]) return townPage(parts[1]);
@@ -583,12 +583,12 @@ function listPage() {
     <ul>
       <li><b>Free forever</b> for a basic listing with photos, prices and your WhatsApp.</li>
       <li><b>First 10 suppliers in each town</b> get 3 months featured free and a Founding supplier badge.</li>
-      <li><b>Get verified:</b> an YAHYIAM field agent visits you and adds the Verified badge.</li>
+      <li><b>Get verified:</b> a YAHYIAM field agent visits you and adds the Verified badge.</li>
     </ul>
     <div class="medals" style="margin:4px 0 14px" aria-label="YAHYIAM badges">
       <img src="icons/badges/listed.png" alt="Listed on YAHYIAM badge" title="Every listed supplier" loading="lazy">
       <img src="icons/badges/founding.png" alt="Founding Supplier badge" title="First 10 suppliers in each town" loading="lazy">
-      <img src="icons/badges/featured.png?v=61" alt="Featured Supplier badge" title="Featured places" loading="lazy">
+      <img src="icons/badges/featured.png?v=62" alt="Featured Supplier badge" title="Featured places" loading="lazy">
       <img src="icons/badges/top.png" alt="Top Spot badge" title="Top spots" loading="lazy">
       <img src="icons/badges/supporter.png" alt="Supporter badge" title="Donors to MEYE CATHOLIC ASOREBA projects" loading="lazy">
     </div>
@@ -697,12 +697,17 @@ async function donatePage() {
         <li><b>GH₵ ${esc(st.donor_flyer_min || '100')} or more:</b> all of the above, and you post your <b>event flyers free</b> for 12 months.</li>
       </ul>
       <p class="muted" style="margin:8px 0 0;font-size:.9rem">Smaller gifts add up: everything you give in 12 months counts. Market women and small traders are very welcome.</p></div>
-    ${st.donate_number ? `<div class="panel donate-box">
+    ${CFG.givingUrl ? `<div class="panel donate-box">
+        <h3 style="margin:0">Donate online</h3>
+        <p style="margin:6px 0 10px">Give securely by Mobile Money or card through Paystack. Your gift goes straight to MEYE CATHOLIC ASOREBA.</p>
+        <a class="btn" href="${esc(CFG.givingUrl)}" target="_blank" rel="noopener">Donate now</a>
+        <p class="muted" style="margin:10px 0 0;font-size:.9rem">In the note, write <b>"Donation"</b> and the phone number on your YAHYIAM account, so we can add the Supporter badge to your business. Thank you!</p></div>` : ''}
+    ${!CFG.givingUrl && st.donate_number ? `<div class="panel donate-box">
         <h3 style="margin:0">Donate by Mobile Money</h3>
         <p style="margin:6px 0 0;font-size:1.3rem"><b>${esc(st.donate_number)}</b></p>
         ${st.donate_name ? `<p class="muted" style="margin:2px 0 0">Name: ${esc(st.donate_name)}</p>` : ''}
         <p class="muted" style="margin:8px 0 0;font-size:.9rem">Use <b>"Donation"</b> and the phone number on your YAHYIAM account as the reference, so we can add the Supporter badge to your business. Thank you!</p></div>`
-      : `<div class="notice">Donation details will be shared here very soon.</div>`}
+      : (CFG.givingUrl ? '' : `<div class="notice">Donation details will be shared here very soon.</div>`)}
     <p class="muted">Learn about the mission and the projects your gift supports on the <a href="${esc(CFG.mcaSite)}" target="_blank" rel="noopener">MEYE CATHOLIC ASOREBA website ↗</a>.</p>
   </div>`;
 }

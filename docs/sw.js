@@ -1,8 +1,8 @@
 // Keeps the app shell available offline; data always comes fresh from the network.
-const CACHE = 'eventshub-v62';
+const CACHE = 'eventshub-v63';
 const PHOTOS = 'nhyiamu-photos';
 async function trimPhotos(c) { const keys = await c.keys(); for (const k of keys.slice(0, Math.max(0, keys.length - 400))) await c.delete(k); }
-const SHELL = ['./', 'index.html', 'config.js?v=61', 'assets/app.css?v=61', 'assets/app.js?v=61', 'assets/sample.js?v=61', 'assets/core.js?v=61', 'assets/dash.js?v=61', 'icons/logo-mark.png', 'manifest.webmanifest'];
+const SHELL = ['./', 'index.html', 'config.js?v=62', 'assets/app.css?v=62', 'assets/app.js?v=62', 'assets/sample.js?v=62', 'assets/core.js?v=62', 'assets/dash.js?v=62', 'icons/logo-mark.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
