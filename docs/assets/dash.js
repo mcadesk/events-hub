@@ -1,6 +1,6 @@
 // Account pages: sign-in, supplier dashboard, listing editor, field agent, moderator and admin screens.
 import { CFG, db, app, esc, session, go, cedi, photoUrl, placeholder, hash, ref, townOptions, catPhoto,
-  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=66';
+  me, clearMe, toast, toGhanaPhone, localPhone, slugify, resetRef, regionOf, thumbImg, thumbPath, NO_CASH as NO_CASH_TEXT } from './core.js?v=67';
 
 let REF;
 const BASE = location.origin + location.pathname;
@@ -30,6 +30,7 @@ export async function route(parts, params) {
     towns: () => need(u, ['admin', 'coordinator']) && townsAdmin(u),
     featured: () => need(u, ['admin']) && featuredAdmin(u),
     donations: () => need(u, ['admin']) && donationsAdmin(u),
+    finance: () => need(u, ['admin']) && financeAdmin(u, params),
     texts: () => need(u, ['admin']) && textsAdmin(u),
     tally: () => need(u, ['agent', 'admin', 'coordinator', 'moderator']) && tally(u, params),
     partners: () => need(u, ['admin']) && partnersAdmin(u),
@@ -73,6 +74,7 @@ function shell(u, active, title, body) {
     ['towns', 'Towns', ['admin', 'coordinator']],
     ['featured', 'Featured', ['admin']],
     ['donations', 'Donations', ['admin']],
+    ['finance', 'Finance', ['admin']],
     ['texts', 'Text messages', ['admin']],
     ['tally', u.role === 'agent' ? 'My tally' : u.role === 'moderator' ? 'My pay' : 'Agent tally', ['agent', 'admin', 'coordinator', 'moderator']],
     ['partners', 'Loan partners', ['admin']],
@@ -266,7 +268,7 @@ async function home(u) {
   ].filter((k) => k[2]);
   const badgeKit = liveL.length ? `<div class="panel" style="margin-top:20px"><h3 style="margin:0 0 4px">Your YAHYIAM badges</h3>
     <span class="muted">Share them on WhatsApp and Facebook, or print them for your shop, so customers know they can find you on YAHYIAM.</span>
-    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=66" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
+    <div class="badge-kit">${kitItems.map(([k, name]) => `<figure><img src="icons/badges/${k}.png?v=67" alt="${name} badge"${k === 'sticker' ? ' class="sticker"' : ''} loading="lazy"><figcaption>${name}</figcaption>
       <a class="btn btn-ghost btn-small" href="icons/badges/${k}.png" download="YAHYIAM-${k}.png">Download</a></figure>`).join('')}</div></div>` : '';
   document.getElementById('dash').innerHTML = `${intro}${appPanel}${donorPanel}
     ${listings.length ? `<div class="section-head"><h2>My listings</h2><a class="btn btn-small" href="#/me/new">+ Add a listing</a></div>
@@ -1454,6 +1456,60 @@ async function featuredAdmin(u) {
     const { error } = await db.from('featured_slots').update({ ends_on: y }).eq('id', b.dataset.end);
     if (error) return fail(error, 'Ending'); featuredAdmin(u);
   }));
+}
+
+// ---------- Finance (admin): money in, team pay and what YAHYIAM keeps ----------
+const gh = (n) => 'GH₵ ' + Number(n || 0).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const monthName = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+
+async function financeAdmin(u, params) {
+  const ym = params.get('m') || new Date().toISOString().slice(0, 7);
+  shell(u, 'finance', 'Finance', '<div class="skeleton"></div>');
+  const [from, to] = monthRange(ym);
+  const [months, districts, earn, mods] = await Promise.all([
+    db.rpc('finance_months', { p_months: 12 }),
+    db.rpc('finance_districts', { p_month: from }),
+    db.rpc('month_earnings', { p_month: from }),
+    db.rpc('moderator_earnings', { p_from: from, p_to: to })]);
+  const err = months.error || districts.error || earn.error || mods.error;
+  if (err) return fail(err, 'Loading the finance page');
+  const all = months.data || [];
+  const sel = all.find((r) => r.month === from) || { places: 0, flyers: 0, donations: 0, fees: 0, online_payments: 0, needs_attention: 0 };
+  const n = (v) => Number(v || 0);
+  const earned = n(sel.places) + n(sel.flyers);
+  const income = earned + n(sel.donations);
+  const teamPay = (earn.data || []).reduce((a, r) => a + n(r.total), 0) + (mods.data || []).reduce((a, r) => a + n(r.earnings), 0);
+  const paidOut = (earn.data || []).reduce((a, r) => a + n(r.paid_amount), 0);
+  const keeps = income - teamPay;
+  const yr = all.reduce((a, r) => a + n(r.places) + n(r.flyers) + n(r.donations), 0);
+  const peak = Math.max(1, ...all.map((r) => n(r.places) + n(r.flyers) + n(r.donations)));
+  const attention = all.reduce((a, r) => a + Number(r.needs_attention || 0), 0);
+  document.getElementById('dash').innerHTML = `
+    <div class="field" style="max-width:220px;margin-bottom:12px"><label for="f-m">Month</label><input type="month" id="f-m" value="${ym}" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;min-height:44px"></div>
+    ${attention ? `<div class="notice" style="margin-bottom:12px"><b>${attention} payment${attention > 1 ? 's' : ''} need${attention > 1 ? '' : 's'} attention</b> in the last 12 months: Paystack took the money but the site could not finish the order. Check them in your Paystack dashboard.</div>` : ''}
+    <div class="stat-grid">
+      <div class="stat"><span class="muted">Money in, ${esc(monthName(from))}</span><b>${gh(income)}</b><span class="muted" style="font-size:.85rem">Places ${gh(sel.places)} · Flyers ${gh(sel.flyers)} · Donations ${gh(sel.donations)}</span></div>
+      <div class="stat"><span class="muted">Team pay earned</span><b>${gh(teamPay)}</b><span class="muted" style="font-size:.85rem">Paid out so far: ${gh(paidOut)} · Still owed: ${gh(Math.max(0, teamPay - paidOut))}</span></div>
+      <div class="stat"><span class="muted">YAHYIAM keeps</span><b>${gh(keeps)}</b><span class="muted" style="font-size:.85rem">Money in minus team pay. Goes to MEYE CATHOLIC ASOREBA.</span></div>
+      <div class="stat"><span class="muted">Online payments</span><b>${Number(sel.online_payments || 0)}</b><span class="muted" style="font-size:.85rem">Paystack charges paid by customers: ${gh(sel.fees)}</span></div>
+      <div class="stat"><span class="muted">Last 12 months</span><b>${gh(yr)}</b><span class="muted" style="font-size:.85rem">All money in, including donations</span></div>
+    </div>
+    <h2 style="margin-top:26px">Money in by month</h2>
+    <div style="overflow-x:auto"><table class="table"><thead><tr><th>Month</th><th style="width:40%"></th><th>Places</th><th>Flyers</th><th>Donations</th><th>Total</th></tr></thead><tbody>
+    ${all.slice().reverse().map((r) => { const t = n(r.places) + n(r.flyers) + n(r.donations); return `<tr${r.month === from ? ' style="background:var(--gold-soft)"' : ''}><td><b>${esc(monthName(r.month))}</b></td>
+      <td><div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:#eef1f7;width:100%">
+        <span title="Places" style="width:${n(r.places) / peak * 100}%;background:var(--green)"></span>
+        <span title="Flyers" style="width:${n(r.flyers) / peak * 100}%;background:var(--gold)"></span>
+        <span title="Donations" style="width:${n(r.donations) / peak * 100}%;background:#3c9a5f"></span></div></td>
+      <td>${gh(r.places)}</td><td>${gh(r.flyers)}</td><td>${gh(r.donations)}</td><td><b>${gh(t)}</b></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <p class="hint">Bar colours: navy = paid places, gold = flyers, green = donations.</p>
+    <h2 style="margin-top:26px">Earned income by district, ${esc(monthName(from))}</h2>
+    ${(districts.data || []).length ? `<div style="overflow-x:auto"><table class="table"><thead><tr><th>District</th><th>Region</th><th>Places</th><th>Flyers</th><th>Total</th></tr></thead><tbody>
+      ${districts.data.map((r) => `<tr><td><b>${esc(r.district)}</b></td><td>${esc(r.region)}</td><td>${gh(r.places)}</td><td>${gh(r.flyers)}</td><td><b>${gh(r.total)}</b></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty"><p class="muted" style="margin:0">No paid places or flyers this month.</p></div>'}
+    <p class="hint" style="margin-top:14px">Places and flyers are money YAHYIAM earned; team pay (agents, district heads, coordinators and moderators) is worked out from these. Donations go to MEYE CATHOLIC ASOREBA and never count towards team pay. Record each month's figures under YAHYIAM in the MEYE CATHOLIC ASOREBA money book.</p>`;
+  document.getElementById('f-m').addEventListener('change', (e) => go(`/me/finance?m=${e.target.value}`));
 }
 
 async function donationsAdmin(u) {
